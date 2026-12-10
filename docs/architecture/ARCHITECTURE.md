@@ -14,7 +14,7 @@ The system combines a smartphone's inertial sensors with GNSS when available, wi
 | Shared feature contract | Defines gravity-compensated vehicle-frame IMU features, model normalization, telemetry, and portable model manifests. | Version `0.2.0`; used by mobile, training, and edge reference. |
 | Offline training and evaluation | Synchronizes IO-VNBD data, calibrates mounts, trains the velocity prior, exports models, and produces reproducible benchmark evidence. | Uses the held-out Driver A S3c Stage 12 replay. |
 | Edge reference | Validates and resamples external IMU input before ONNX inference. | Velocity reference is available; a complete high-rate navigation stack remains future integration work. |
-| Map matching | Mobile caches nearby road geometry while valid GNSS is available and applies a fail-closed local segment constraint during dead reckoning. HMM/Viterbi remains an offline evaluation policy. | Mobile local constraint is live; causal HMM and edge integration remain future work. |
+| Map matching | Mobile caches nearby road geometry while valid GNSS is available and applies a fail-closed local segment constraint during dead reckoning (one known gap when it keeps the previously matched road; see [the map-matching policy](../safety/map-matching.md#mobile-runtime-policy)). HMM/Viterbi remains an offline evaluation policy. | Mobile local constraint is live; causal HMM and edge integration remain future work. |
 
 ## Signal-processing and navigation flow
 

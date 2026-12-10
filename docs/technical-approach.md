@@ -88,7 +88,7 @@ Implementation: [`ml/src/idr_ml/map_matching.py`](../ml/src/idr_ml/map_matching.
 
 The offline matcher constructs road candidates, scores them with a hidden-Markov/Viterbi path, and then applies a fail-closed gate. A point is accepted only when it is within 20 m of an eligible road, is at least 8 m clearer than a different nearby way, and—when heading/speed are reliable—agrees within 45 degrees. Rejected points remain raw DR coordinates and carry a rejection reason; they are never snapped to a plausible but wrong road.
 
-On the tracked offline replay, 282 of 600 points were safely accepted and trajectory RMSE changed from 31.73 m to 31.64 m. This HMM matcher is offline-only; the mobile app uses a simpler fail-closed local segment matcher, and no matcher is integrated on the edge path.
+On the tracked offline replay, 282 of 600 points were safely accepted and trajectory RMSE changed from 31.73 m to 31.64 m. This HMM matcher is offline-only; the mobile app uses a simpler fail-closed local segment matcher (with one known gap when it keeps the previously matched road; see the [map-matching policy](safety/map-matching.md#mobile-runtime-policy)), and no matcher is integrated on the edge path.
 
 ## GNSS-assisted fusion and switching
 
