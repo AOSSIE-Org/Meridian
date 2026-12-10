@@ -67,16 +67,20 @@ non-navigation-motion claim is made.
 
 - Prediction confidence should fall to zero for shock/mount-motion cooldown,
   stale IMU, uncalibrated/degraded mount, and unarmed vehicle motion.
-- A mocked GNSS fix must be rejected. A real fix between 25 m and 100 m
-  accuracy is accepted and shows as degraded. It updates the aiding pose; it
-  updates the speed anchor only when it reports a valid measured speed (speed
-  accuracy of 5 m/s or better when reported) and the heading only when its
-  course is usable. It must not recalibrate the mount (only fixes of 20 m or
-  better do). A fix worse than 100 m must not be accepted.
+- A mocked GNSS fix must be rejected. A fix worse than 100 m must not be
+  accepted. A real fix with accuracy worse than 25 m but no worse than 100 m
+  shows as degraded; if it also passes the freshness and plausibility gates it
+  updates the aiding pose, the speed anchor only when it reports a valid
+  measured speed (speed accuracy of 5 m/s or better when reported), and the
+  heading only when its course is usable. It must not recalibrate the mount
+  (only fixes of 20 m or better do).
 - The mode should become `dead_reckoning` without delay on disable and blend through
   `reacquiring` on enable, with the measured latency in the JSON report.
 - The mobile app applies a fail-closed local road constraint to DR predictions
-  only when its distance, ambiguity and heading gates pass; otherwise the map
-  line is raw DR. The trip log does not yet record which points were
-  constrained, so per-point constraint status is unavailable; do not describe
-  the whole line as road-snapped.
+  only when its distance and ambiguity gates pass and, at 1.5 m/s or faster,
+  its heading gate; below 1.5 m/s the heading is not checked. A point that
+  fails the gates gets no new correction, but dead reckoning continues from the
+  last (possibly constrained) position, so the line is not an independent raw-DR
+  trajectory. The trip log does not yet record which points were constrained,
+  so per-point constraint status is unavailable; do not describe the whole line
+  as road-snapped.
