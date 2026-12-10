@@ -28,7 +28,7 @@ a_vehicle = R_body_to_vehicle (a_phone - g_phone)
 a_reference = [d(speed)/dt, speed × yaw_rate]
 ```
 
-The yaw offset is the weighted 2-D alignment that best maps the first vector to the second. Compass heading is retained as a diagnostic, not the yaw source, because vehicle interiors can disturb it. The live implementation treats the mount as usable as soon as gravity is levelled and assumes zero mount yaw (the levelled phone x-axis is forward) until a fit is available. It fits the yaw from GNSS turn observations (speed of at least 2 m/s, accuracy of 20 m or better, turn rate of at least 0.03 rad/s) and replaces the zero yaw once the fit's agreement reaches 0.20; duration and heading coverage only raise the reported mount confidence. Later disagreement triggers a short motion-anomaly cooldown.
+The yaw offset is the weighted 2-D alignment that best maps the first vector to the second. Compass heading is retained as a diagnostic, not the yaw source, because vehicle interiors can disturb it. The live implementation treats the mount as usable as soon as gravity is levelled and assumes zero mount yaw (the levelled phone x-axis is forward) until a fit is available. It fits the yaw from GNSS turn observations (speed of at least 2 m/s, accuracy of 20 m or better, turn rate of at least 0.03 rad/s) and replaces the zero yaw once the fit's agreement reaches 0.20. The reported mount confidence is a fixed 0.85 once gravity is known and a fixed 0.95 after a yaw fit is accepted; it does not reflect calibration duration or heading coverage. Later disagreement triggers a short motion-anomaly cooldown.
 
 ## IMU preprocessing and motion safeguards
 

@@ -24,6 +24,19 @@ def file_sha256(path: str | Path) -> str:
     return digest.hexdigest()
 
 
+def text_sha256_line_ending_variants(path: str | Path) -> set[str]:
+    """Return a text artifact's hash with LF and with CRLF line endings.
+
+    Git checks JSON artifacts out with LF, while an export run on Windows may
+    hash the CRLF bytes it wrote. The content is identical either way.
+    """
+    lf = Path(path).read_bytes().replace(b"\r\n", b"\n")
+    return {
+        hashlib.sha256(lf).hexdigest(),
+        hashlib.sha256(lf.replace(b"\n", b"\r\n")).hexdigest(),
+    }
+
+
 def file_provenance(path: str | Path) -> dict[str, str | int]:
     source = Path(path)
     if not source.is_file():
@@ -360,7 +373,10 @@ def load_portable_onnx_velocity_artifact(
     hashes = manifest.get("artifact_sha256")
     if not isinstance(hashes, dict):
         raise ValueError("portable ONNX manifest lacks artifact_sha256; re-run Stage 10 export before evaluating")
-    if hashes.get("model") != file_sha256(model_source) or hashes.get("normalization") != file_sha256(normalization_source):
+    if (
+        hashes.get("model") != file_sha256(model_source)
+        or hashes.get("normalization") not in text_sha256_line_ending_variants(normalization_source)
+    ):
         raise ValueError("portable ONNX model/normalizer hash does not match its manifest; refuse stale or mixed artifacts")
     training_provenance = manifest.get("training_provenance")
     calibration_provenance = (

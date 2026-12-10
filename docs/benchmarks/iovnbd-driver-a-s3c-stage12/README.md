@@ -4,7 +4,7 @@ This directory contains the benchmark evidence for the current `shared/models/ve
 
 ## Reproduce
 
-From the repository root, download the public phone/vehicle pair and run:
+Set up the Python environment from [CONTRIBUTING.md](../../../CONTRIBUTING.md) (`ml` and `edge/python` installed), then, from the repository root, download the public phone/vehicle pair and run:
 
 ```bash
 python ml/scripts/fetch_iovnbd_subset.py --recording driver-a-s3c

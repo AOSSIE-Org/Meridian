@@ -87,7 +87,7 @@ def write_portable_metadata(
     spec = json.loads(Path(feature_spec_path).read_text(encoding="utf-8"))
     portable = _portable_normalization(normalization)
     (destination / "velocity_cnn.normalization.json").write_text(
-        json.dumps(portable, indent=2) + "\n", encoding="utf-8")
+        json.dumps(portable, indent=2) + "\n", encoding="utf-8", newline="\n")
     channels = spec["input_channels"]
     common = {
         "contract_version": spec["contract_version"],
@@ -125,7 +125,7 @@ def write_portable_metadata(
     }
     for format_name, manifest in manifests.items():
         (destination / f"velocity_cnn.{format_name}.manifest.json").write_text(
-            json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+            json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
     return destination / "velocity_cnn.normalization.json"
 
 
@@ -144,7 +144,7 @@ def bind_portable_manifest(
         "normalization": file_sha256(normalization_path),
         "feature_spec": file_sha256(feature_spec_path),
     }
-    destination.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    destination.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8", newline="\n")
     return destination
 
 

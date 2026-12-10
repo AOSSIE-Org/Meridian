@@ -29,7 +29,7 @@ Other engineering in the repository:
 
 - Every live velocity prediction carries a continuous confidence value and an explanatory reason.
 - The replay pipeline guards against timestamp misalignment, source gaps, calibration leakage, mixed model artifacts, and overlapping train/test windows.
-- Model artifacts are hash-bound to a shared feature contract, so training, mobile and edge cannot silently mix models or normalization.
+- Model manifests record the hashes of the model, normalization and feature-spec files. The Stage 12 evaluator refuses a pair that does not match its manifest; the mobile app and edge runtime do not yet verify these hashes when loading.
 - Tooling exists to collect and prepare negative-motion examples (parked/idle, bump, handheld shake, mount shift). These have **not** yet been collected across devices or used for training.
 - The current model is trained on quality-audited IO-VNBD Driver A recordings plus one STRIDE phone session; the benchmark below uses a recording held out from training.
 
