@@ -36,7 +36,7 @@ def _tensorflow() -> Any:
     except ImportError as error:  # pragma: no cover - depends on local install
         raise RuntimeError(
             "TensorFlow is required for the TFLite export. Install it locally with "
-            "`py -3.13 -m pip install --target ml/.vendor tensorflow`.") from error
+            "`python -m pip install tensorflow`.") from error
     return tf
 
 

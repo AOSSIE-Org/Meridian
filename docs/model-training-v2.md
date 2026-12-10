@@ -17,8 +17,10 @@ The model consumes a 2-second, 20-sample window of nine channels:
 Pitch and roll are removed with the same complementary gravity estimator used
 by the Flutter runtime. The phone-to-vehicle yaw is derived from reliable GNSS
 speed/course changes, not compass yaw. This is important for dashboard mounts,
-where magnetic distortion is common. A straight or insufficiently dynamic
-drive deliberately leaves the mount uncalibrated instead of guessing a yaw.
+where magnetic distortion is common. In this offline pipeline a straight or
+insufficiently dynamic drive leaves the mount uncalibrated instead of guessing a
+yaw. The mobile app differs: it starts with zero mount yaw (levelled phone
+x-axis as forward) and replaces it once a GNSS-observed turn gives a fit.
 
 The output layer is structurally bounded to 0–45 m/s. The mobile runtime does
 not use that output as an absolute speed reset: it anchors speed to the last
@@ -45,8 +47,8 @@ SmoothL1 loss, and validation checkpoint selection.
 
 The IO-VNBD Driver B subset was audited but rejected for this v2 model because
 its kinematic yaw agreement was 0.12, below the same 0.20 threshold required
-by the mobile calibration path. Rejecting it avoids training on a transform the
-app would refuse in production.
+by the mobile calibration path. Rejecting it avoids training on a transform
+whose yaw the app's calibration would not accept.
 
 ## Reproducible result
 
@@ -69,16 +71,15 @@ baseline on this small, recording-disjoint evaluation. That is an expected
 observability limit during steady driving: acceleration and gyro alone cannot
 determine absolute cruise speed. It is why MERIDIAN uses the model inside a
 GNSS-anchored INS state rather than presenting its raw output as navigation
-speed. These figures are not a real-road accuracy claim and do not establish
-the SIH drift target.
+speed. These figures are not a real-road accuracy claim and do not by themselves
+establish the 10% drift gate, which is measured by the Stage 12 replay.
 
 ## Reproduce
 
 Install the documented IO-VNBD and STRIDE data locally, then run from the
 repository root:
 
-```powershell
-$env:PYTHONPATH = "$PWD\ml\src;$PWD\edge\python\src"
+```bash
 python ml/scripts/stage5_train_robust_velocity.py --epochs 20
 python ml/scripts/stage10_export.py --artifact-dir ml/artifacts/velocity_cnn_robust --training-metrics ml/reports/stage5_robust/metrics.json
 ```

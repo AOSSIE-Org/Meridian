@@ -52,7 +52,7 @@ def _torch() -> Any:
     except ImportError as error:  # pragma: no cover - depends on local install
         raise RuntimeError(
             "PyTorch is required. Install it locally with: "
-            "python -m pip install --target ml/.vendor torch --index-url https://download.pytorch.org/whl/cpu"
+            "python -m pip install --index-url https://download.pytorch.org/whl/cpu torch"
         ) from error
     return torch
 
@@ -61,7 +61,7 @@ def _model_class() -> Any:
     torch = _torch()
 
     class TinyVelocityCNN(torch.nn.Module):
-        """~1.1k parameter bounded CNN, suitable for on-device export.
+        """961-parameter bounded CNN, suitable for on-device export.
 
         Absolute vehicle speed cannot be negative and MERIDIAN's deployment
         contract deliberately caps it at 45 m/s. The old linear head could
@@ -392,7 +392,7 @@ def load_portable_onnx_velocity_artifact(
     try:
         import onnxruntime as ort
     except ImportError as error:  # pragma: no cover - local runtime dependency
-        raise RuntimeError("ONNX Runtime is required for Stage 12 portable evaluation; install onnxruntime in ml/.vendor") from error
+        raise RuntimeError("ONNX Runtime is required for Stage 12 portable evaluation; install it with: python -m pip install -e ./edge/python") from error
     try:
         session = ort.InferenceSession(str(model_source), providers=["CPUExecutionProvider"])
     except Exception as error:  # pragma: no cover - runtime-specific diagnostics

@@ -28,7 +28,7 @@ a_vehicle = R_body_to_vehicle (a_phone - g_phone)
 a_reference = [d(speed)/dt, speed × yaw_rate]
 ```
 
-The yaw offset is the weighted 2-D alignment that best maps the first vector to the second. Compass heading is retained as a diagnostic, not the yaw source, because vehicle interiors can disturb it. The live implementation requires sufficient duration, GNSS course quality, turning evidence, and mount-integrity checks before declaring calibration usable.
+The yaw offset is the weighted 2-D alignment that best maps the first vector to the second. Compass heading is retained as a diagnostic, not the yaw source, because vehicle interiors can disturb it. The live implementation treats the mount as usable as soon as gravity is levelled and assumes zero mount yaw (the levelled phone x-axis is forward) until a fit is available. It fits the yaw from GNSS turn observations (speed of at least 2 m/s, accuracy of 20 m or better, turn rate of at least 0.03 rad/s) and replaces the zero yaw once the fit's agreement reaches 0.20; duration and heading coverage only raise the reported mount confidence. Later disagreement triggers a short motion-anomaly cooldown.
 
 ## IMU preprocessing and motion safeguards
 
@@ -55,10 +55,11 @@ and is structurally bounded to 0–45 m/s. The v2 corpus uses independent
 IO-VNBD Driver A recordings and a quality-audited STRIDE phone session with
 recording-disjoint validation/evaluation. The raw IMU-only prior must not be
 treated as a speedometer: in steady motion absolute speed is not observable
-from accelerometer/gyro data alone. The live state starts from the latest
-measured GNSS speed, integrates vehicle-frame forward acceleration, and uses
-only a bounded CNN *change* as a residual; a persistent model prediction cannot
-pull navigation speed toward itself. The compact model is exported as TFLite
+from accelerometer/gyro data alone. Once GNSS speed is available, the live state is
+anchored to the latest measured GNSS speed, integrates vehicle-frame forward
+acceleration, and uses only a bounded CNN *change* as a residual; a persistent
+model prediction cannot pull an anchored speed toward itself. Before any GNSS
+speed anchor exists, the state is seeded from a trusted CNN output (or zero). The compact model is exported as TFLite
 and ONNX with parity checks and hash-bound manifests. Exact corpus and current
 metrics are in [the v2 training record](model-training-v2.md).
 
@@ -87,7 +88,7 @@ Implementation: [`ml/src/idr_ml/map_matching.py`](../ml/src/idr_ml/map_matching.
 
 The offline matcher constructs road candidates, scores them with a hidden-Markov/Viterbi path, and then applies a fail-closed gate. A point is accepted only when it is within 20 m of an eligible road, is at least 8 m clearer than a different nearby way, and—when heading/speed are reliable—agrees within 45 degrees. Rejected points remain raw DR coordinates and carry a rejection reason; they are never snapped to a plausible but wrong road.
 
-On the tracked offline replay, 282 of 600 points were safely accepted and trajectory RMSE changed from 31.73 m to 31.64 m. A causal, directed matcher is not yet deployed on mobile or edge.
+On the tracked offline replay, 282 of 600 points were safely accepted and trajectory RMSE changed from 31.73 m to 31.64 m. This HMM matcher is offline-only; the mobile app uses a simpler fail-closed local segment matcher, and no matcher is integrated on the edge path.
 
 ## GNSS-assisted fusion and switching
 
@@ -100,8 +101,10 @@ and a 500 ms reacquisition blend. It requires a current good fix after an
 outage before blending back, preventing a cached pre-loss fix from causing a
 jump. Flutter's Android `bestForNavigation` stream is the primary source and a
 native raw-GPS stream is supplemental. A valid current fix up to 100 m
-accuracy maintains navigation availability, while the tighter 25 m gate is
-reserved for aiding/calibration. Receipt heartbeats plus physical fix age avoid
+accuracy is accepted: it maintains navigation availability and updates the
+position origin, speed anchor and (with a usable course) heading. Fixes worse
+than 25 m are flagged as degraded, and mount-yaw calibration uses only fixes of
+20 m or better. Receipt heartbeats plus physical fix age avoid
 declaring loss just because Android repeats a stationary timestamp; backwards
 timestamps and implausible jumps are still rejected.
 

@@ -26,8 +26,8 @@ IO-VNBD benchmark without stating that difference.
 6. Copy the JSONL log from the app documents `meridian_logs` directory to the
    repository computer and run:
 
-```powershell
-py -3.13 ml/scripts/evaluate_live_drive.py <trip-log.jsonl> --windows 10,30,60 --output-dir ml/reports/live_drive
+```bash
+python ml/scripts/evaluate_live_drive.py <trip-log.jsonl> --windows 10,30,60 --output-dir ml/reports/live_drive
 ```
 
 The evaluator saves `live_drive_metrics.json` and
@@ -35,7 +35,7 @@ The evaluator saves `live_drive_metrics.json` and
 update rate, confidence, and measured manual-switch latency for every available
 window. A missing duration is reported as missing rather than extrapolated.
 
-For the problem-statement target, assess an actual 60-second blackout only when
+For the 10% drift gate, assess an actual 60-second blackout only when
 the reported reference path has enough movement. The required comparison is:
 
 ```text
@@ -53,8 +53,8 @@ label.
 
 After copying those logs, prepare—not train—the future motion-suitability data:
 
-```powershell
-py -3.13 ml/scripts/prepare_motion_negatives.py <drive.jsonl> <idle.jsonl> <bump.jsonl> <handheld.jsonl> <mount-shift.jsonl> --output ml/artifacts/motion_negatives.npz
+```bash
+python ml/scripts/prepare_motion_negatives.py <drive.jsonl> <idle.jsonl> <bump.jsonl> <handheld.jsonl> <mount-shift.jsonl> --output ml/artifacts/motion_negatives.npz
 ```
 
 The command fails if any of the four real negative classes is absent. It only
@@ -71,5 +71,7 @@ non-navigation-motion claim is made.
   mount or replace the accepted aiding pose.
 - The mode should become `dead_reckoning` without delay on disable and blend through
   `reacquiring` on enable, with the measured latency in the JSON report.
-- A map line in the current mobile app is raw DR display. It must not be
-  described as road-snapped until the runtime no-match map matcher is shipped.
+- The mobile app applies a fail-closed local road constraint to DR predictions
+  only when its distance, ambiguity and heading gates pass; otherwise the map
+  line is raw DR. Report which points were constrained rather than describing
+  the whole line as road-snapped.
