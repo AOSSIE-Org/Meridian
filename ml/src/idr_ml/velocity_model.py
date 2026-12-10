@@ -25,13 +25,15 @@ def file_sha256(path: str | Path) -> str:
 
 
 def text_sha256_line_ending_variants(path: str | Path) -> set[str]:
-    """Return a text artifact's hash with LF and with CRLF line endings.
+    """Return a text artifact's exact hash and its hash with LF and CRLF endings.
 
     Git checks JSON artifacts out with LF, while an export run on Windows may
     hash the CRLF bytes it wrote. The content is identical either way.
     """
-    lf = Path(path).read_bytes().replace(b"\r\n", b"\n")
+    raw = Path(path).read_bytes()
+    lf = raw.replace(b"\r\n", b"\n")
     return {
+        hashlib.sha256(raw).hexdigest(),
         hashlib.sha256(lf).hexdigest(),
         hashlib.sha256(lf.replace(b"\n", b"\r\n")).hexdigest(),
     }

@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
-from idr_ml.velocity_model import load_portable_onnx_velocity_artifact
+from idr_ml.velocity_model import file_sha256, load_portable_onnx_velocity_artifact
 
 _MODELS = Path(__file__).resolve().parents[2] / "shared" / "models"
 _MODEL = "velocity_cnn.onnx"
@@ -38,6 +39,18 @@ class PortableArtifactHashTest(unittest.TestCase):
         for content in (lf, lf.replace(b"\n", b"\r\n")):
             path.write_bytes(content)
             self._load()
+
+    def test_exact_normalizer_hash_is_still_accepted(self) -> None:
+        # A bundle exported with mixed line endings records the exact file hash,
+        # which matches neither uniform LF nor uniform CRLF.
+        path = self.root / _NORMALIZATION
+        lf = path.read_bytes().replace(b"\r\n", b"\n")
+        path.write_bytes(lf.replace(b"\n", b"\r\n", 1))
+        manifest_path = self.root / _MANIFEST
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["artifact_sha256"]["normalization"] = file_sha256(path)
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        self._load()
 
     def test_normalizer_with_different_values_is_rejected(self) -> None:
         path = self.root / _NORMALIZATION

@@ -49,7 +49,7 @@ The small accuracy change is expected: the matcher rejects ambiguous or distant 
 
 | Target | Command / method | Observed result | Target status |
 | --- | --- | --- | --- |
-| ML pipeline | `python -m unittest discover -s ml/tests -v` | 25 passed | Passes unit coverage |
+| ML pipeline | `python -m unittest discover -s ml/tests -v` | 26 passed | Passes unit coverage |
 | Edge runtime | `python -m unittest discover -s edge/python/tests -v` | 6 passed | Passes unit coverage |
 | Flutter analysis | `flutter analyze` | No issues | Passes static analysis |
 | Flutter tests | `flutter test` | 26 passed | Passes unit/widget coverage |

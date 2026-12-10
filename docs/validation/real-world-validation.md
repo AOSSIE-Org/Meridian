@@ -68,9 +68,11 @@ non-navigation-motion claim is made.
 - Prediction confidence should fall to zero for shock/mount-motion cooldown,
   stale IMU, uncalibrated/degraded mount, and unarmed vehicle motion.
 - A mocked GNSS fix must be rejected. A real fix between 25 m and 100 m
-  accuracy is accepted and shows as degraded; it updates the aiding pose and
-  speed anchor but must not recalibrate the mount (only fixes of 20 m or better
-  do). A fix worse than 100 m must not be accepted.
+  accuracy is accepted and shows as degraded. It updates the aiding pose; it
+  updates the speed anchor only when it reports a valid measured speed (speed
+  accuracy of 5 m/s or better when reported) and the heading only when its
+  course is usable. It must not recalibrate the mount (only fixes of 20 m or
+  better do). A fix worse than 100 m must not be accepted.
 - The mode should become `dead_reckoning` without delay on disable and blend through
   `reacquiring` on enable, with the measured latency in the JSON report.
 - The mobile app applies a fail-closed local road constraint to DR predictions
