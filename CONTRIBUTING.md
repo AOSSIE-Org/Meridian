@@ -63,7 +63,19 @@ Python (from the repository root; this mirrors CI):
 
 ```bash
 python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1   Git Bash: source .venv/Scripts/activate   macOS/Linux: source .venv/bin/activate
+```
+
+Activate it with the command for your shell before installing anything:
+
+| Shell | Command |
+| --- | --- |
+| macOS/Linux | `source .venv/bin/activate` |
+| Windows Git Bash | `source .venv/Scripts/activate` |
+| Windows PowerShell | `.venv\Scripts\Activate.ps1` |
+
+Then install the packages:
+
+```bash
 python -m pip install --upgrade pip
 python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.9.1"
 python -m pip install -e ./ml -e ./edge/python

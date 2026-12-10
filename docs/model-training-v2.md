@@ -76,8 +76,10 @@ establish the 10% drift gate, which is measured by the Stage 12 replay.
 
 ## Reproduce
 
-Install the documented IO-VNBD and STRIDE data locally, then run from the
-repository root:
+Set up the Python environment from [CONTRIBUTING.md](../CONTRIBUTING.md)
+(`ml` and `edge/python` installed) and add the training packages from
+[`ml/README.md`](../ml/README.md). Install the documented IO-VNBD and STRIDE
+data locally, then run from the repository root:
 
 ```bash
 python ml/scripts/stage5_train_robust_velocity.py --epochs 20

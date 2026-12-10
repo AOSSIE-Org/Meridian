@@ -102,7 +102,8 @@ outage before blending back, preventing a cached pre-loss fix from causing a
 jump. Flutter's Android `bestForNavigation` stream is the primary source and a
 native raw-GPS stream is supplemental. A valid current fix up to 100 m
 accuracy is accepted: it maintains navigation availability and updates the
-position origin, speed anchor and (with a usable course) heading. Fixes worse
+position origin, the speed anchor when it reports a valid measured speed, and
+the heading when its course is usable. Fixes worse
 than 25 m are flagged as degraded, and mount-yaw calibration uses only fixes of
 20 m or better. Receipt heartbeats plus physical fix age avoid
 declaring loss just because Android repeats a stationary timestamp; backwards
