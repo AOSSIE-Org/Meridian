@@ -132,7 +132,7 @@ Grant location permission on first run and mount the phone firmly. Dead reckonin
 
 ### Python ML pipeline and edge reference
 
-Use Python 3.11–3.13 (CI uses 3.13) on Linux (x86_64 or aarch64), Windows x64 or Apple Silicon macOS 14+; on other platforms, such as Intel Macs, use a Linux container or VM. From the repository root:
+Use Python 3.11–3.13 (CI uses 3.13) on Linux with glibc 2.28+ (x86_64 or aarch64), Windows x64 or Apple Silicon macOS 14+; on other platforms, such as Intel Macs, use a Linux container or VM. From the repository root:
 
 ```bash
 python -m venv .venv

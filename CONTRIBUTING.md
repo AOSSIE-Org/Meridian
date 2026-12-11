@@ -46,7 +46,7 @@ AI-assisted contributions are accepted under the [AOSSIE AI usage policy](https:
 
 | Area | Requirement |
 | --- | --- |
-| Python ML pipeline and edge reference | Python 3.11–3.13 (CI uses 3.13) on Linux (x86_64 or aarch64), Windows x64 or Apple Silicon macOS 14+; on other platforms, such as Intel Macs, use a Linux container or VM. |
+| Python ML pipeline and edge reference | Python 3.11–3.13 (CI uses 3.13) on Linux with glibc 2.28+ (x86_64 or aarch64), Windows x64 or Apple Silicon macOS 14+; on other platforms, such as Intel Macs, use a Linux container or VM. |
 | Mobile app | Flutter 3.47.2 (the version CI uses), Android SDK, an Android device or emulator |
 | Git | A fork of this repository |
 
