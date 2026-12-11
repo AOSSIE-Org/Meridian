@@ -2,47 +2,35 @@
 
 Intelligent dead reckoning for GPS-denied road navigation on a phone and a portable edge runtime.
 
-## Evaluator quick access
+MERIDIAN keeps a road vehicle's position estimate going when GNSS drops out, using the phone's own IMU without an OBD-II or wheel-speed connection. It combines mount calibration, gravity-compensated vehicle-frame IMU features, a small learned velocity prior, forward-only non-holonomic dead reckoning, a fail-closed road-map constraint, and GNSS-aided mode switching. The same model contract serves a Flutter Android app (TFLite) and a Python ONNX Runtime edge reference.
 
-- [Submission packet](submission/README.md)
-- [Project report](submission/PROJECT_REPORT.md)
+- [Contributing guide](CONTRIBUTING.md)
+- [Architecture](docs/architecture/ARCHITECTURE.md) and [technical approach](docs/technical-approach.md)
 - [Benchmark plots and metrics](docs/benchmarks/README.md)
-- [Architecture specification](docs/architecture/ARCHITECTURE.md)
-- [Application screenshots](assets/screenshots/README.md)
+- [Map-matching safety policy](docs/safety/map-matching.md)
 
-## Problem Statement
+## Project status
 
-MERIDIAN addresses Smart India Hackathon problem statement **26168**: “AI-ML based Intelligent Dead Reckoning system for seamless navigation,” under the Indian Space Research Organisation (ISRO), Department of Space. It is a Software-category problem in the Smart Vehicles theme. The task is to keep a road vehicle navigable when GNSS becomes unavailable by combining phone IMU data with GNSS when it is available. The solution must estimate motion without OBD-II, constrain the result to how a car can move, and support both mobile and edge deployment.
+MERIDIAN has a reproducible offline benchmark, a working Android app, and a portable velocity-inference reference. It has **not** yet been validated on a real fixed-mount drive, so no number in this repository is a road-use claim.
 
-## What we built
-
-MERIDIAN is a reproducible IMU/GNSS replay and deployment pipeline. It synchronizes phone and vehicle records, learns a bounded velocity prior from gravity-compensated vehicle-frame IMU windows, anchors the live speed state to GNSS, and exposes the same model contract to a Flutter app and an ONNX Runtime edge reference. The mobile app includes a navigation view, GNSS outage simulator, Developer Mode telemetry, confidence reporting, and a real-drive recorder.
-
-## SIH submission documents
-
-The evaluator-facing report, requirement coverage, architecture, feature summary, benchmark evidence, deployment guide, and submission checklist are collected in [`submission/`](submission/README.md). The packet links each claim to the corresponding implementation or tracked evidence and identifies work that remains field-validation or integration work.
-
-## Core features
-
-| Problem-statement feature | Implementation and current boundary |
+| Capability | Implementation and current boundary |
 | --- | --- |
-| In-vehicle mount calibration & independence | Gravity-vector leveling provides instant pitch/roll estimation; vehicle yaw rate is extracted mount-independently via vertical angular rate projection ($\vec{\omega} \cdot \hat{g}$), which is invariant to phone orientation. Optional GNSS course can refine horizontal alignment, but is not required to begin dead reckoning. |
-| AI speed and vibration filtering from IMU alone | A 961-parameter TinyVelocityCNN uses 2-second, 9-channel vehicle-frame IMU windows. The speed engine supports standalone unanchored propagation when GNSS is disabled, anchors to GNSS speed when available, and clamps to zero on stationary rest (ZUPT); no OBD-II input is used. |
-| Map matching with non-holonomic constraints | Forward-only NHC integration is implemented. The mobile runtime persistently caches visited map tiles and nearby OSM road geometry while GNSS is available, then applies a fail-closed distance, ambiguity, and heading gate only to dead-reckoning predictions. Raw GNSS is never snapped, so valid walking, parking, and off-road positions remain intact. The HMM/Viterbi matcher remains an offline evaluation component. |
-| GNSS + INS fusion | The live runtime keeps Flutter's best-for-navigation Android stream as the primary source, accepts valid degraded navigation fixes separately from tighter aiding fixes, and smoothly transitions to mount-independent dead reckoning during outages. A live EKF/UKF measurement-update implementation is still pending. |
-| Seamless GNSS-loss/reacquisition switching | Mobile transitions seamlessly between GNSS-aided, DR, and a 500 ms reacquisition blend, continuing dead reckoning even when GNSS is disabled from cold start. Physical moving-drive latency measurement is pending. |
-| Real-time navigation UI | Flutter/Dart MERIDIAN provides the required splash, map, route controls, GPS-lost state, Developer Mode, and More screens. |
-| Edge-deployable engine | The verified 200 Hz edge reference is `edge/python`, which runs ONNX Runtime and accepts 100/200 Hz streams. `edge/cpp` is only an uncompiled CMake/ONNX Runtime integration seam; no finished C++ FOG navigation pipeline is claimed. |
+| Mount calibration | Gravity levelling gives pitch and roll immediately. Vehicle yaw rate is the gyro rate about gravity ($\vec{\omega} \cdot \hat{g}$), which does not depend on how the phone sits in the mount. The phone-to-vehicle **yaw offset** is fitted from GNSS speed and course during turns; until that fit, the app assumes zero mount yaw, so forward acceleration and the model input come from the levelled phone x-axis rather than the true vehicle forward axis. |
+| Speed from the IMU without OBD-II | A 961-parameter TinyVelocityCNN reads 2-second, 9-channel vehicle-frame IMU windows and outputs a forward-speed prior bounded to 0–45 m/s. Once GNSS speed is available, the speed state is anchored to it and the model may apply only a bounded rate correction. With no GNSS speed anchor, the state starts from the model's output (or zero) and integrates forward acceleration. Stationary rest clamps speed to zero (ZUPT). |
+| Dead reckoning with vehicle constraints | Forward-only NHC integration: lateral and vertical vehicle velocity are held at zero. |
+| Map matching | The app caches nearby OpenStreetMap road geometry (Overpass API) while GNSS is valid and applies a fail-closed distance, ambiguity and heading gate (heading checked at 1.5 m/s or faster) to dead-reckoning predictions only, with one known gap when it keeps the previously matched road (see [the map-matching policy](docs/safety/map-matching.md#mobile-runtime-policy)). Raw GNSS is never snapped. The HMM/Viterbi matcher is offline-only. |
+| GNSS + INS fusion | GNSS-anchored inertial integration with quality-gated fixes. A live EKF/UKF measurement update is **pending**. |
+| GNSS loss and recovery | GNSS-aided, dead-reckoning, and a 500 ms reacquisition blend. Before the first GNSS fix (≤100 m accuracy) is accepted there is no dead-reckoning origin: the map may show only a display-only pin from the last-known or current location. If Android location is off, the app stays in its acquiring state with speed held at zero; if the in-app GNSS-outage control is switched on before any fix, speed and heading propagate but there is still no position. Physical switch latency is **not yet measured**. |
+| Navigation UI | Flutter map, route controls, GPS-lost state, Developer Mode telemetry, confidence display, and a trip recorder for field validation. |
+| Edge runtime | `edge/python` runs the ONNX model on validated 100/200 Hz external IMU streams. `edge/cpp` is only an uncompiled integration seam; there is no finished high-rate edge navigation engine. |
 
-## Beyond the problem statement
+Other engineering in the repository:
 
-- Every live velocity prediction has a continuous confidence value and an explanatory reason, rather than only a calibrated/not-calibrated flag.
-- Mount-independent vertical yaw rate extraction ($\vec{\omega} \cdot \hat{g}$) ensures turn tracking works regardless of whether the phone is mounted portrait, landscape, or skewed.
-- Dead reckoning works seamlessly even when GNSS is disabled on cold start without requiring 20 S-turns or pre-anchoring.
-- Developer Mode shows real sensor axes, raw physical GNSS, accepted/predicted positions, drift/error fields, confidence, and a trip recorder for field validation.
-- The replay pipeline guards against timestamp alignment mistakes, source gaps, calibration leakage, mixed model artifacts, and overlapping train/test windows.
-- Negative-motion collection and preparation tooling exists for parked/idle, bump, handheld-shake, and mount-shift captures. Those examples have **not** yet been collected across devices or used to retrain the model.
-- The current runtime-equivalent model is trained from quality-audited IO-VNBD Driver A recordings plus one separate STRIDE phone-domain session. The held-out Driver A S3c benchmark below evaluates that same deployable ONNX model.
+- Every live velocity prediction carries a continuous confidence value and an explanatory reason.
+- The replay pipeline guards against timestamp misalignment, source gaps, calibration leakage, mixed model artifacts, and overlapping train/test windows.
+- Model manifests record the hashes of the model, normalization and feature-spec files. The Stage 12 evaluator refuses a pair that does not match its manifest; the mobile app and edge runtime do not yet verify these hashes when loading.
+- Tooling exists to collect and prepare negative-motion examples (parked/idle, bump, handheld shake, mount shift). These have **not** yet been collected across devices or used for training.
+- The current model is trained on quality-audited IO-VNBD Driver A recordings plus one STRIDE phone session; the benchmark below uses a recording held out from training.
 
 ## Held-out benchmark results
 
@@ -53,19 +41,19 @@ The tracked Stage 12 replay masks GNSS for 59.9 seconds in the recording-disjoin
 | Forward-acceleration INS | 1,867.62 m | 96.34 m | 5.16% | 10 Hz |
 | AI-assisted GNSS-anchored INS | 1,867.62 m | 94.88 m | **5.08%** | 10 Hz |
 
-The 5.08% result is strictly below the SIH `<10%` offline drift threshold. Its [position trajectory](docs/benchmarks/iovnbd-driver-a-s3c-stage12/position_plot.svg), [speed tracking plot](docs/benchmarks/iovnbd-driver-a-s3c-stage12/speed_tracking_plot.svg), [drift-versus-distance plot](docs/benchmarks/iovnbd-driver-a-s3c-stage12/drift_vs_distance_plot.svg), [metrics](docs/benchmarks/iovnbd-driver-a-s3c-stage12/metrics.csv), and [trajectory](docs/benchmarks/iovnbd-driver-a-s3c-stage12/trajectory.csv) are tracked together with reproducibility instructions in [the benchmark deliverable](docs/benchmarks/README.md). See [the v2 training record](docs/model-training-v2.md) for the deployed artifact's data, bounds, and recording-disjoint raw-prior result. A fixed-mount real-car blackout, mobile update-rate measurement, and physical transition-latency measurement are still required; no offline result should be treated as a road-use claim.
+The 5.08% result is below the project's 10% offline drift gate, which the Stage 12 evaluator enforces. Its [position trajectory](docs/benchmarks/iovnbd-driver-a-s3c-stage12/position_plot.svg), [speed tracking plot](docs/benchmarks/iovnbd-driver-a-s3c-stage12/speed_tracking_plot.svg), [drift-versus-distance plot](docs/benchmarks/iovnbd-driver-a-s3c-stage12/drift_vs_distance_plot.svg), [metrics](docs/benchmarks/iovnbd-driver-a-s3c-stage12/metrics.csv), and [trajectory](docs/benchmarks/iovnbd-driver-a-s3c-stage12/trajectory.csv) are tracked together with reproduction steps in [the benchmark index](docs/benchmarks/README.md). See [the v2 training record](docs/model-training-v2.md) for the deployed artifact's data, bounds, and recording-disjoint raw-prior result. It is one held-out recording: it does not establish lane-level accuracy, performance on every phone, or performance in real tunnels. A fixed-mount real-car blackout, mobile update-rate measurement, and physical transition-latency measurement are still required; no offline result should be treated as a road-use claim.
 
 ![Ground truth and dead-reckoning trajectory](docs/benchmarks/iovnbd-driver-a-s3c-stage12/position_plot.svg)
 
 ![Ground-truth and AI-assisted speed](docs/benchmarks/iovnbd-driver-a-s3c-stage12/speed_tracking_plot.svg)
 
-![Cumulative drift against the SIH threshold](docs/benchmarks/iovnbd-driver-a-s3c-stage12/drift_vs_distance_plot.svg)
+![Cumulative drift against the 10% gate](docs/benchmarks/iovnbd-driver-a-s3c-stage12/drift_vs_distance_plot.svg)
 
-See [detailed test results](docs/test-results.md), [the technical approach](docs/technical-approach.md), and [the compliance matrix](docs/compliance-matrix.md).
+See [detailed test results](docs/test-results.md) and [the technical approach](docs/technical-approach.md).
 
-## Interface renders
+## Screenshots
 
-Clean presentation renders for active navigation, GNSS blackout handling, and Developer Mode belong in [`assets/screenshots/`](assets/screenshots/README.md). They illustrate the interface only; the measured navigation evidence is in [the benchmark deliverable](docs/benchmarks/README.md).
+Screenshots of active navigation, GNSS blackout handling, and Developer Mode are in [`assets/screenshots/`](assets/screenshots/README.md). They illustrate the interface only; the measured navigation evidence is in [the benchmark index](docs/benchmarks/README.md).
 
 ## Architecture
 
@@ -88,17 +76,17 @@ flowchart LR
 
 ## Tech stack
 
-- Flutter/Dart: `sensors_plus`, `geolocator`, `flutter_map`, `provider`, and `tflite_flutter`.
+- Flutter/Dart: `sensors_plus`, `geolocator`, `flutter_map` (with `flutter_map_cache`), `latlong2`, `provider`, `tflite_flutter`, and `path_provider`; see [`mobile/pubspec.yaml`](mobile/pubspec.yaml).
 - Python: NumPy, pandas, PyTorch, ONNX, ONNX Runtime, and optional matplotlib/scikit-learn tooling.
 - Models: PyTorch training; TFLite for mobile and ONNX for the portable edge reference.
-- Maps: OpenStreetMap raster tiles and nearby road geometry cached by the mobile runtime; an offline HMM/Viterbi matcher is retained for evaluation.
+- Maps: OpenStreetMap raster tiles and nearby road geometry from the Overpass API, both cached by the mobile runtime; an offline HMM/Viterbi matcher is retained for evaluation.
 - Contracts: JSON feature specification, telemetry schema, and hash-bound model manifests under `shared/`.
 
 ## Datasets and map data
 
 - [IO-VNBD](https://github.com/onyekpeu/IO-VNBD) — public phone/vehicle records used for timestamp synchronization, mount calibration, velocity training, and the tracked Driver A S3c replay. Raw data is downloaded locally and is not committed.
 - [STRIDE](https://doi.org/10.6084/m9.figshare.25460755.v4) — CC BY 4.0 smartphone road-safety recordings used as secondary training-domain supervision for the v2 velocity model. Raw data is downloaded locally and is not committed.
-- [OpenStreetMap](https://www.openstreetmap.org/copyright) — road-map source used by the offline matcher, cached mobile road geometry, and mobile map tiles. The app retains visible OpenStreetMap attribution in public/demo builds.
+- [OpenStreetMap](https://www.openstreetmap.org/copyright) — road-map source used by the offline matcher, cached mobile road geometry, and mobile map tiles. The app keeps OpenStreetMap attribution visible in every build.
 
 See [third-party notices](docs/third-party-notices.md) for upstream data, map, and dependency attribution boundaries.
 
@@ -111,13 +99,14 @@ MERIDIAN/
 ├── edge/                Verified Python ONNX Runtime reference and C++ integration seam
 ├── shared/              Feature contract, telemetry/model schemas, portable models
 ├── assets/
-│   └── screenshots/     Reviewed, non-sensitive demonstration captures
+│   └── screenshots/     App screenshots
 ├── docs/
+│   ├── architecture/    System architecture
 │   ├── benchmarks/      Tracked IO-VNBD position plot, metrics, trajectory
 │   ├── design/          UI design reference material
 │   ├── validation/      Real-world drive protocol
 │   └── safety/          Map-matching safety policy
-├── submission/          Evaluator-facing reports, deployment guide, checklist
+├── CONTRIBUTING.md
 ├── README.md
 ├── LICENSE
 └── .gitignore
@@ -125,9 +114,13 @@ MERIDIAN/
 
 ## Setup and running
 
+[CONTRIBUTING.md](CONTRIBUTING.md) has the full development setup and the checks CI runs. In short:
+
 ### Flutter mobile app
 
-```powershell
+Use Flutter 3.47.2 (the version CI uses) with an Android device or emulator:
+
+```bash
 cd mobile
 flutter pub get
 flutter analyze
@@ -135,49 +128,51 @@ flutter test
 flutter run
 ```
 
-Grant location permission on first run. A fixed phone mount and an initial quality GNSS period are required before the app can trust dead-reckoning velocity.
+Grant location permission on first run and mount the phone firmly. Dead reckoning has no origin until the first GNSS fix is accepted, and the mount yaw is fitted only after GNSS-observed turns (see [Project status](#project-status)).
 
-### ML training and evaluation
+### Python ML pipeline and edge reference
 
-From the repository root, use Python 3.10 or later:
+Use Python 3.11–3.13 (CI uses 3.13) on Linux with glibc 2.28+ (x86_64 or aarch64), Windows x64 or Apple Silicon macOS 14+; on other platforms, such as Intel Macs, use a Linux container or VM. From the repository root:
 
-```powershell
+```bash
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r ml/requirements.txt
-$env:PYTHONPATH = "$PWD\ml\src;$PWD\edge\python\src"
-python ml/scripts/fetch_iovnbd_subset.py --recording driver-a-s3c
-python ml/scripts/stage3_calibrate.py --smartphone ml/data/raw/iovnbd_m/S-M.csv --vehicle ml/data/raw/iovnbd_m/V-M.csv --max-rows 5000 --calibration-end-seconds 430
-python ml/scripts/stage5_train_robust_velocity.py --epochs 20
-python ml/scripts/stage10_export.py --artifact-dir ml/artifacts/velocity_cnn_robust --training-metrics ml/reports/stage5_robust/metrics.json
-$env:PYTHONPATH = "ml/src;edge/python/src"
-py -3.13 ml/scripts/stage12_evaluate.py
 ```
 
-Stage 12 evaluates the current deployable ONNX model and writes all submission artifacts to `docs/benchmarks/iovnbd-driver-a-s3c-stage12/`. See [the benchmark instructions](docs/benchmarks/README.md) for the exact data location and acceptance criteria.
+Activate it with the command for your shell before installing anything:
 
-### Edge reference runtime
+| Shell | Command |
+| --- | --- |
+| macOS/Linux | `source .venv/bin/activate` |
+| Windows Git Bash | `source .venv/Scripts/activate` |
+| Windows PowerShell | `.venv\Scripts\Activate.ps1` |
 
-```powershell
-python -m pip install -e edge/python
-$env:PYTHONPATH = "$PWD\edge\python\src"
+Then install the packages:
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.9.1"
+python -m pip install -e ./ml -e ./edge/python
+python -m idr_ml.validate_contract
+python -m unittest discover -s ml/tests -v
 python -m unittest discover -s edge/python/tests -v
 ```
 
-The verified 200 Hz edge runtime is the Python ONNX Runtime velocity-inference reference. `edge/cpp` remains an integration interface seam and is not presented as a compiled FOG-grade navigation engine. See [edge/README.md](edge/README.md) for its input contract and current boundary.
+### Reproduce the benchmark
 
-## Team
+The benchmark needs only the public IO-VNBD Driver A S3c pair, which the fetch script downloads:
 
-```text
-Team: MERIDIAN
-
-- Keshav — mobile application and runtime engineering
-- Aryan6600 and Saanvi-Tayal — AI/ML pipeline
-- crazysoulyt123 — UI/UX
-- its-anshika-sharma — research and business
-- ridhijain001 — presentation and other non-code deliverables
+```bash
+python ml/scripts/fetch_iovnbd_subset.py --recording driver-a-s3c
+python ml/scripts/stage12_evaluate.py
 ```
+
+Stage 12 evaluates the tracked ONNX model and rewrites the evidence in `docs/benchmarks/iovnbd-driver-a-s3c-stage12/`. It exits non-zero if drift reaches 10%. See [the benchmark index](docs/benchmarks/README.md).
+
+Retraining the model needs further IO-VNBD recordings and STRIDE data that no script downloads yet, the extra packages in `ml/requirements.txt`, and TensorFlow for the TFLite export. See [`ml/README.md`](ml/README.md) and [the v2 training record](docs/model-training-v2.md).
+
+### Edge reference runtime
+
+The verified edge runtime is the Python ONNX Runtime velocity-inference reference in `edge/python`; `edge/cpp` is an integration seam, not a compiled navigation engine. See [edge/README.md](edge/README.md) for its input contract.
 
 ## License
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-MERIDIAN is an Intelligent Dead Reckoning (IDR) system for SIH Problem Statement 26168, sponsored by the Indian Space Research Organisation. It maintains vehicle navigation when GNSS is obstructed in tunnels, underpasses, parking structures, dense urban corridors, and other GNSS-denied environments.
+MERIDIAN is an open-source Intelligent Dead Reckoning (IDR) system for road vehicles. It maintains vehicle navigation when GNSS is obstructed in tunnels, underpasses, parking structures, dense urban corridors, and other GNSS-denied environments.
 
 The system combines a smartphone's inertial sensors with GNSS when available, without an OBD-II or wheel-speed connection. A common feature and model contract supports both the mobile application and an edge-deployable software engine for external IMUs.
 
@@ -14,7 +14,7 @@ The system combines a smartphone's inertial sensors with GNSS when available, wi
 | Shared feature contract | Defines gravity-compensated vehicle-frame IMU features, model normalization, telemetry, and portable model manifests. | Version `0.2.0`; used by mobile, training, and edge reference. |
 | Offline training and evaluation | Synchronizes IO-VNBD data, calibrates mounts, trains the velocity prior, exports models, and produces reproducible benchmark evidence. | Uses the held-out Driver A S3c Stage 12 replay. |
 | Edge reference | Validates and resamples external IMU input before ONNX inference. | Velocity reference is available; a complete high-rate navigation stack remains future integration work. |
-| Map matching | Mobile caches nearby road geometry while valid GNSS is available and applies a fail-closed local segment constraint during dead reckoning. HMM/Viterbi remains an offline evaluation policy. | Mobile local constraint is live; causal HMM and edge integration remain future work. |
+| Map matching | Mobile caches nearby road geometry while valid GNSS is available and applies a fail-closed local segment constraint during dead reckoning (one known gap when it keeps the previously matched road; see [the map-matching policy](../safety/map-matching.md#mobile-runtime-policy)). HMM/Viterbi remains an offline evaluation policy. | Mobile local constraint is live; causal HMM and edge integration remain future work. |
 
 ## Signal-processing and navigation flow
 
@@ -44,11 +44,11 @@ flowchart LR
 
 ## Safety and validation rules
 
-- The velocity prior is structurally limited to 0–45 m/s and may adjust only the rate of change of a GNSS-anchored speed state; it never resets speed to its absolute prediction.
+- The velocity prior is structurally limited to 0–45 m/s. Once the speed state is anchored to GNSS, the prior may adjust only its rate of change and never resets speed to its absolute prediction. Before any GNSS speed anchor exists, the state is seeded from the prior (or zero).
 - Stale, out-of-order, low-confidence, or implausible GNSS measurements are rejected or treated as availability heartbeats without rewinding the navigation state.
 - A map match is optional and fail-closed: rejected candidates leave the raw inertial position intact. GNSS observations are never map-snapped.
 - Offline replay must use pre-outage calibration only and mask all reference labels during propagation.
-- The SIH offline acceptance ceiling is endpoint drift below 10% of total distance travelled during a simulated GNSS outage.
+- The project's offline drift gate is endpoint drift below 10% of total distance travelled during a simulated GNSS outage; the Stage 12 evaluator fails when it is not met.
 
 ## Evidence and remaining validation
 

@@ -212,7 +212,7 @@ def main() -> None:
         cumulative_error,
         args.output_dir / "drift_vs_distance_plot.svg",
         title="MERIDIAN — cumulative drift against distance travelled",
-        subtitle="Dashed line is the SIH 10% endpoint-drift benchmark ceiling",
+        subtitle="Dashed line is the 10% endpoint-drift gate",
     )
 
     trajectory = pd.DataFrame(

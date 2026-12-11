@@ -24,6 +24,21 @@ def file_sha256(path: str | Path) -> str:
     return digest.hexdigest()
 
 
+def text_sha256_line_ending_variants(path: str | Path) -> set[str]:
+    """Return a text artifact's exact hash and its hash with LF and CRLF endings.
+
+    Git checks JSON artifacts out with LF, while an export run on Windows may
+    hash the CRLF bytes it wrote. The content is identical either way.
+    """
+    raw = Path(path).read_bytes()
+    lf = raw.replace(b"\r\n", b"\n")
+    return {
+        hashlib.sha256(raw).hexdigest(),
+        hashlib.sha256(lf).hexdigest(),
+        hashlib.sha256(lf.replace(b"\n", b"\r\n")).hexdigest(),
+    }
+
+
 def file_provenance(path: str | Path) -> dict[str, str | int]:
     source = Path(path)
     if not source.is_file():
@@ -52,7 +67,7 @@ def _torch() -> Any:
     except ImportError as error:  # pragma: no cover - depends on local install
         raise RuntimeError(
             "PyTorch is required. Install it locally with: "
-            "python -m pip install --target ml/.vendor torch --index-url https://download.pytorch.org/whl/cpu"
+            "python -m pip install --index-url https://download.pytorch.org/whl/cpu torch"
         ) from error
     return torch
 
@@ -61,7 +76,7 @@ def _model_class() -> Any:
     torch = _torch()
 
     class TinyVelocityCNN(torch.nn.Module):
-        """~1.1k parameter bounded CNN, suitable for on-device export.
+        """961-parameter bounded CNN, suitable for on-device export.
 
         Absolute vehicle speed cannot be negative and MERIDIAN's deployment
         contract deliberately caps it at 45 m/s. The old linear head could
@@ -360,7 +375,10 @@ def load_portable_onnx_velocity_artifact(
     hashes = manifest.get("artifact_sha256")
     if not isinstance(hashes, dict):
         raise ValueError("portable ONNX manifest lacks artifact_sha256; re-run Stage 10 export before evaluating")
-    if hashes.get("model") != file_sha256(model_source) or hashes.get("normalization") != file_sha256(normalization_source):
+    if (
+        hashes.get("model") != file_sha256(model_source)
+        or hashes.get("normalization") not in text_sha256_line_ending_variants(normalization_source)
+    ):
         raise ValueError("portable ONNX model/normalizer hash does not match its manifest; refuse stale or mixed artifacts")
     training_provenance = manifest.get("training_provenance")
     calibration_provenance = (
@@ -392,7 +410,7 @@ def load_portable_onnx_velocity_artifact(
     try:
         import onnxruntime as ort
     except ImportError as error:  # pragma: no cover - local runtime dependency
-        raise RuntimeError("ONNX Runtime is required for Stage 12 portable evaluation; install onnxruntime in ml/.vendor") from error
+        raise RuntimeError("ONNX Runtime is required for Stage 12 portable evaluation; install it with: python -m pip install -e ./edge/python") from error
     try:
         session = ort.InferenceSession(str(model_source), providers=["CPUExecutionProvider"])
     except Exception as error:  # pragma: no cover - runtime-specific diagnostics

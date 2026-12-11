@@ -17,8 +17,10 @@ The model consumes a 2-second, 20-sample window of nine channels:
 Pitch and roll are removed with the same complementary gravity estimator used
 by the Flutter runtime. The phone-to-vehicle yaw is derived from reliable GNSS
 speed/course changes, not compass yaw. This is important for dashboard mounts,
-where magnetic distortion is common. A straight or insufficiently dynamic
-drive deliberately leaves the mount uncalibrated instead of guessing a yaw.
+where magnetic distortion is common. In this offline pipeline a straight or
+insufficiently dynamic drive leaves the mount uncalibrated instead of guessing a
+yaw. The mobile app differs: it starts with zero mount yaw (levelled phone
+x-axis as forward) and replaces it once a GNSS-observed turn gives a fit.
 
 The output layer is structurally bounded to 0–45 m/s. The mobile runtime does
 not use that output as an absolute speed reset: it anchors speed to the last
@@ -45,8 +47,8 @@ SmoothL1 loss, and validation checkpoint selection.
 
 The IO-VNBD Driver B subset was audited but rejected for this v2 model because
 its kinematic yaw agreement was 0.12, below the same 0.20 threshold required
-by the mobile calibration path. Rejecting it avoids training on a transform the
-app would refuse in production.
+by the mobile calibration path. Rejecting it avoids training on a transform
+whose yaw the app's calibration would not accept.
 
 ## Reproducible result
 
@@ -69,17 +71,27 @@ baseline on this small, recording-disjoint evaluation. That is an expected
 observability limit during steady driving: acceleration and gyro alone cannot
 determine absolute cruise speed. It is why MERIDIAN uses the model inside a
 GNSS-anchored INS state rather than presenting its raw output as navigation
-speed. These figures are not a real-road accuracy claim and do not establish
-the SIH drift target.
+speed. These figures are not a real-road accuracy claim and do not by themselves
+establish the 10% drift gate, which is measured by the Stage 12 replay.
 
 ## Reproduce
 
-Install the documented IO-VNBD and STRIDE data locally, then run from the
-repository root:
+Set up the Python environment from [CONTRIBUTING.md](../CONTRIBUTING.md)
+(`ml` and `edge/python` installed) and add the training packages from
+[`ml/README.md`](../ml/README.md). Then place the raw data (never committed)
+where Stage 5 expects it, relative to the repository root:
 
-```powershell
-$env:PYTHONPATH = "$PWD\ml\src;$PWD\edge\python\src"
-python ml/scripts/stage5_train_robust_velocity.py --epochs 20
+| Data | Source | Location |
+| --- | --- | --- |
+| IO-VNBD Driver A S1, S3a, S3b, S3c | [IO-VNBD](https://github.com/onyekpeu/IO-VNBD), `Synchronised V abd S datasets/Categorised IOVNB Dataset/S (Driver A)/<session>/` (`S-<session>.csv`, `V-<session>.csv`) | Same layout under `ml/data/raw/iovnbd_official/`; `python ml/scripts/fetch_iovnbd_subset.py --recording driver-a-s3c` places S3c there |
+| IO-VNBD Driver B (audited, then rejected) | Same repository, `M (Driver B)/` | `ml/data/raw/iovnbd_m/S-M.csv` and `V-M.csv`; `python ml/scripts/fetch_iovnbd_subset.py` downloads them |
+| STRIDE | [figshare v4](https://doi.org/10.6084/m9.figshare.25460755.v4) (CC BY 4.0) | Extract so that `ml/data/raw/stride/extracted/Road Data/Driving Behaviour/` exists |
+
+Stage 5 reads Driver A S1 from `ml/data/raw/iovnbd_multidrive/` by default, so
+point it at the official layout instead. From the repository root:
+
+```bash
+python ml/scripts/stage5_train_robust_velocity.py --epochs 20 --iovnbd-driver-a-s1-phone "ml/data/raw/iovnbd_official/Synchronised V abd S datasets/Categorised IOVNB Dataset/S (Driver A)/S1/S-S1.csv" --iovnbd-driver-a-s1-vehicle "ml/data/raw/iovnbd_official/Synchronised V abd S datasets/Categorised IOVNB Dataset/S (Driver A)/S1/V-S1.csv"
 python ml/scripts/stage10_export.py --artifact-dir ml/artifacts/velocity_cnn_robust --training-metrics ml/reports/stage5_robust/metrics.json
 ```
 

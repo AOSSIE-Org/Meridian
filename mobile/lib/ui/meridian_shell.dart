@@ -1285,7 +1285,7 @@ class MoreOptionsScreen extends StatelessWidget {
               '• 1D CNN Neural Velocity Prior\n'
               '• Zero-Velocity Updates (ZUPT) & Gyro Bias Estimation\n'
               '• Smooth GNSS Reacquisition Blending\n\n'
-              'SIH Problem Statement 26168 (ISRO)',
+              'Open-source project by AOSSIE',
               style:
                   TextStyle(fontSize: 13, color: Colors.white70, height: 1.4),
             ),

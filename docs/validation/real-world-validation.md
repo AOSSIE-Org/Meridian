@@ -26,8 +26,8 @@ IO-VNBD benchmark without stating that difference.
 6. Copy the JSONL log from the app documents `meridian_logs` directory to the
    repository computer and run:
 
-```powershell
-py -3.13 ml/scripts/evaluate_live_drive.py <trip-log.jsonl> --windows 10,30,60 --output-dir ml/reports/live_drive
+```bash
+python ml/scripts/evaluate_live_drive.py <trip-log.jsonl> --windows 10,30,60 --output-dir ml/reports/live_drive
 ```
 
 The evaluator saves `live_drive_metrics.json` and
@@ -35,7 +35,7 @@ The evaluator saves `live_drive_metrics.json` and
 update rate, confidence, and measured manual-switch latency for every available
 window. A missing duration is reported as missing rather than extrapolated.
 
-For the problem-statement target, assess an actual 60-second blackout only when
+For the 10% drift gate, assess an actual 60-second blackout only when
 the reported reference path has enough movement. The required comparison is:
 
 ```text
@@ -53,8 +53,8 @@ label.
 
 After copying those logs, prepare—not train—the future motion-suitability data:
 
-```powershell
-py -3.13 ml/scripts/prepare_motion_negatives.py <drive.jsonl> <idle.jsonl> <bump.jsonl> <handheld.jsonl> <mount-shift.jsonl> --output ml/artifacts/motion_negatives.npz
+```bash
+python ml/scripts/prepare_motion_negatives.py <drive.jsonl> <idle.jsonl> <bump.jsonl> <handheld.jsonl> <mount-shift.jsonl> --output ml/artifacts/motion_negatives.npz
 ```
 
 The command fails if any of the four real negative classes is absent. It only
@@ -65,11 +65,12 @@ non-navigation-motion claim is made.
 
 ## What to inspect before accepting a field run
 
-- Prediction confidence should fall to zero for shock/mount-motion cooldown,
-  stale IMU, uncalibrated/degraded mount, and unarmed vehicle motion.
-- A poor or mocked GNSS fix must show as degraded and must not recalibrate the
-  mount or replace the accepted aiding pose.
-- The mode should become `dead_reckoning` without delay on disable and blend through
-  `reacquiring` on enable, with the measured latency in the JSON report.
-- A map line in the current mobile app is raw DR display. It must not be
-  described as road-snapped until the runtime no-match map matcher is shipped.
+- Prediction confidence and its reason should make clear when the speed model
+  is not trusted (for example during shocks, stale sensor data or an
+  uncalibrated mount) instead of showing a confident speed.
+- Disabling GNSS should switch the mode to `dead_reckoning`; re-enabling should
+  return through `reacquiring` once a new fix is accepted. Use the switch
+  latency reported in the JSON output.
+- The trip log does not record which points were road-constrained, so do not
+  describe the map line as road-snapped. The matcher's gates and its known
+  limitation are in [the map-matching policy](../safety/map-matching.md).

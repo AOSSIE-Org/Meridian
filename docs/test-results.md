@@ -1,6 +1,6 @@
 # Test results
 
-This report separates reproducible offline evidence from device and road validation. Results below were rechecked locally on 5 September 2026 unless stated otherwise.
+This report separates reproducible offline evidence from device and road validation. Unit-test and static-analysis rows were rechecked locally on 10 December 2026; Android package, device, and profiling rows are from the earlier check on 5 September 2026.
 
 ## Current runtime-equivalent artifact
 
@@ -26,7 +26,7 @@ Dataset: recording-disjoint IO-VNBD Driver A S3c, 10 Hz replay, 59.9-second GNSS
 | IO-VNBD Driver A S3c / 30 s | Any method | — | — | — | — | Not yet separately evaluated |
 | Physical fixed-mount drive / 10, 30, 60 s | Any method | — | — | — | — | Not yet measured |
 
-The AI-assisted state applies the same bounded learned speed-rate correction as the mobile runtime. Its 5.08% endpoint drift is below the SIH ceiling, while physical field results remain unmeasured.
+The AI-assisted state applies the same bounded learned speed-rate correction as the mobile runtime. Its 5.08% endpoint drift is below the 10% offline drift gate, while physical field results remain unmeasured.
 
 ## Before/after comparison
 
@@ -49,10 +49,10 @@ The small accuracy change is expected: the matcher rejects ambiguous or distant 
 
 | Target | Command / method | Observed result | Target status |
 | --- | --- | --- | --- |
-| ML pipeline | `python -m unittest discover -s ml/tests -v` | 22 passed | Passes unit coverage |
+| ML pipeline | `python -m unittest discover -s ml/tests -v` | 26 passed | Passes unit coverage |
 | Edge runtime | `python -m unittest discover -s edge/python/tests -v` | 6 passed | Passes unit coverage |
 | Flutter analysis | `flutter analyze` | No issues | Passes static analysis |
-| Flutter tests | `flutter test` | 19 passed | Passes unit/widget coverage |
+| Flutter tests | `flutter test` | 26 passed | Passes unit/widget coverage |
 | Android debug package | `flutter build apk --debug` | Built successfully; 213,712,201 bytes | Debug package only |
 | Android release package | `flutter build apk --release`, package inspection, and connected-device launch | Built successfully; no Android `DEBUGGABLE` flag; high-rate sensor permission granted | Sideload verified; production signing key still required for public distribution |
 | Mobile update rate | 100 ms runtime ticker | Configured for 10 Hz | **Physical measurement pending** |
@@ -79,14 +79,12 @@ The current Android build emits a non-fatal upstream `sensors_plus` Kotlin Gradl
 
 ## Reproduction
 
-```powershell
-$env:PYTHONPATH = 'ml/src;edge/python/src'
+```bash
+python -m idr_ml.validate_contract
 python -m unittest discover -s ml/tests -v
 python -m unittest discover -s edge/python/tests -v
-python ml/scripts/stage5_train_robust_velocity.py --epochs 20
-python ml/scripts/stage10_export.py --artifact-dir ml/artifacts/velocity_cnn_robust --training-metrics ml/reports/stage5_robust/metrics.json
-py -3.13 ml/scripts/fetch_iovnbd_subset.py --recording driver-a-s3c
-py -3.13 ml/scripts/stage12_evaluate.py
+python ml/scripts/fetch_iovnbd_subset.py --recording driver-a-s3c
+python ml/scripts/stage12_evaluate.py
 
 cd mobile
 flutter analyze
@@ -95,4 +93,7 @@ flutter build apk --debug
 ```
 
 Stage 12 evaluates the current deployable artifact and exits non-zero if its
-AI-assisted drift meets or exceeds the 10% threshold.
+AI-assisted drift meets or exceeds the 10% gate. The Python commands assume the
+environment from [CONTRIBUTING.md](../CONTRIBUTING.md). Retraining (Stage 5) and
+export (Stage 10) need additional datasets and packages; see
+[`ml/README.md`](../ml/README.md).

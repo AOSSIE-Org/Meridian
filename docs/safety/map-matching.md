@@ -39,13 +39,23 @@ dead-reckoning prediction for a road constraint only when all of the following
 hold:
 
 1. The segment is within **18 m** of the prediction.
-2. A different candidate road is at least **8 m** farther away.
+2. No different road that also passes rules 1 and 3 lies within **8 m** of the
+   chosen segment's distance (except in the retained-road case described under
+   the known limitation below).
 3. At speeds of **1.5 m/s** or greater, the undirected road bearing is within
    **50 degrees** of the predicted heading.
 
 The most recently accepted road may be retained only when it is within 4 m of
-the best candidate. If no cached geometry exists, a request fails, or any safety
-gate rejects the candidate, the raw inertial prediction is shown unchanged.
+the best candidate. If no road geometry has been cached (for example, because
+every request so far has failed) or any safety gate rejects the candidate, the
+raw inertial prediction is shown unchanged. A failed request keeps the geometry
+already cached in use.
+
+Known limitation: when a retained road is up to 4 m farther than a different,
+nearer road, the current implementation does not apply the 8 m ambiguity gate
+against that nearer road, so the prediction can be constrained to the retained
+road. Until this is fixed, the mobile constraint is not fully fail-closed in
+that case.
 
 Raw GNSS positions are never road-constrained. This deliberately preserves
 legitimate off-road locations such as walking paths, parking areas, and service
