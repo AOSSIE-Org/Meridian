@@ -4,7 +4,7 @@
 
 ## Environment
 
-From the repository root, use Python 3.11–3.14 (CI uses 3.13; see the PyTorch platform note in [CONTRIBUTING.md](../CONTRIBUTING.md)). Set up the
+From the repository root, use Python 3.11–3.13 on a platform listed in [CONTRIBUTING.md](../CONTRIBUTING.md). Set up the
 environment from [CONTRIBUTING.md](../CONTRIBUTING.md), then add the training
 and export packages:
 
@@ -17,16 +17,9 @@ Raw datasets, checkpoints, reports, and local package caches are intentionally i
 
 ## Current runtime-equivalent model
 
-Download the public IO-VNBD recordings and the STRIDE driving data described in
-[`../docs/model-training-v2.md`](../docs/model-training-v2.md). No script
-downloads the full training set yet; `fetch_iovnbd_subset.py` covers only the
-Driver A S3c evaluation pair and the Driver B subset. Then run the current
-training/export stages from the repository root:
-
-```bash
-python ml/scripts/stage5_train_robust_velocity.py --epochs 20
-python ml/scripts/stage10_export.py --artifact-dir ml/artifacts/velocity_cnn_robust --training-metrics ml/reports/stage5_robust/metrics.json
-```
+The data layout and the exact Stage 5 and Stage 10 commands are in the
+[Reproduce section of the v2 training record](../docs/model-training-v2.md#reproduce).
+No script downloads the full training set yet.
 
 The Stage 5 model is a bounded velocity prior, not a standalone absolute-speed
 replacement. At runtime its changes are fused into the GNSS-anchored inertial

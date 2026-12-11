@@ -6,7 +6,6 @@ MERIDIAN keeps a road vehicle's position estimate going when GNSS drops out, usi
 
 - [Contributing guide](CONTRIBUTING.md)
 - [Architecture](docs/architecture/ARCHITECTURE.md) and [technical approach](docs/technical-approach.md)
-- [Capability status](docs/capability-status.md): what is implemented, partial, or pending
 - [Benchmark plots and metrics](docs/benchmarks/README.md)
 - [Map-matching safety policy](docs/safety/map-matching.md)
 
@@ -50,7 +49,7 @@ The 5.08% result is below the project's 10% offline drift gate, which the Stage 
 
 ![Cumulative drift against the 10% gate](docs/benchmarks/iovnbd-driver-a-s3c-stage12/drift_vs_distance_plot.svg)
 
-See [detailed test results](docs/test-results.md), [the technical approach](docs/technical-approach.md), and [the capability status](docs/capability-status.md).
+See [detailed test results](docs/test-results.md) and [the technical approach](docs/technical-approach.md).
 
 ## Screenshots
 
@@ -129,11 +128,11 @@ flutter test
 flutter run
 ```
 
-Grant location permission on first run and mount the phone firmly. Dead reckoning has no origin until the first GNSS fix is accepted, and the mount yaw is fitted only after GNSS-observed turns (see [Project status](#project-status)). The [demonstration and deployment guide](docs/demo-and-deployment.md) walks through the app, the outage simulator, and the trip recorder.
+Grant location permission on first run and mount the phone firmly. Dead reckoning has no origin until the first GNSS fix is accepted, and the mount yaw is fitted only after GNSS-observed turns (see [Project status](#project-status)).
 
 ### Python ML pipeline and edge reference
 
-Use Python 3.11–3.14 (CI uses 3.13). The pinned PyTorch (2.9.1, needed only by `ml/tests/test_velocity_model.py` and training) has wheels for Python 3.10–3.14 on Linux (x86_64, aarch64), Windows x64 and Apple Silicon macOS; there are none for Intel Macs or Python 3.15+. On those, run the Python checks in a Linux container or VM; contract validation, the edge tests and the other ML tests do not need PyTorch. From the repository root:
+Use Python 3.11–3.13 (CI uses 3.13) on Linux (x86_64 or aarch64), Windows x64 or Apple Silicon macOS 14+; on other platforms, such as Intel Macs, use a Linux container or VM. From the repository root:
 
 ```bash
 python -m venv .venv

@@ -46,7 +46,7 @@ AI-assisted contributions are accepted under the [AOSSIE AI usage policy](https:
 
 | Area | Requirement |
 | --- | --- |
-| Python ML pipeline and edge reference | Python 3.11–3.14 (CI uses 3.13); see the PyTorch note below |
+| Python ML pipeline and edge reference | Python 3.11–3.13 (CI uses 3.13) on Linux (x86_64 or aarch64), Windows x64 or Apple Silicon macOS 14+; on other platforms, such as Intel Macs, use a Linux container or VM. |
 | Mobile app | Flutter 3.47.2 (the version CI uses), Android SDK, an Android device or emulator |
 | Git | A fork of this repository |
 
@@ -58,8 +58,6 @@ git clone https://github.com/<your-username>/Meridian.git
 cd Meridian
 git remote add upstream https://github.com/AOSSIE-Org/Meridian.git
 ```
-
-The pinned PyTorch (2.9.1, needed only by `ml/tests/test_velocity_model.py` and training) has wheels for Python 3.10–3.14 on Linux (x86_64, aarch64), Windows x64 and Apple Silicon macOS; there are none for Intel Macs or Python 3.15+. On those, run the Python checks in a Linux container or VM; contract validation, the edge tests and the other ML tests do not need PyTorch.
 
 Python (from the repository root; this mirrors CI):
 
@@ -145,7 +143,7 @@ These keep the mobile app, the ML pipeline and the edge runtime consistent and t
 
 - **Shared contract first.** Feature order, tensor shapes, normalization, telemetry fields and model manifests live in [`shared/`](shared/README.md). A change there needs a `contract_version` bump and matching updates in `ml`, `edge` and `mobile` in the same PR. Model binaries and manifests are hash-bound: re-export them with `ml/scripts/stage10_export.py` instead of editing them by hand.
 - **Navigation safety.** Map matching fails closed and raw GNSS is never snapped to a road. The thresholds in [`docs/safety/map-matching.md`](docs/safety/map-matching.md) are a safety policy: discuss any change in an issue first and update that document with it. Changes to GNSS acceptance, dead reckoning, the speed filter or mode switching need tests that cover the failure case, not only the happy path.
-- **Honest claims.** Documentation separates offline replay results from unmeasured road performance. Do not present pending work (a live EKF/UKF, physical latency or drift measurements, a compiled C++ edge engine) as done, and update [`docs/capability-status.md`](docs/capability-status.md) when a capability changes state.
+- **Honest claims.** Documentation separates offline replay results from unmeasured road performance. Do not present pending work (a live EKF/UKF, physical latency or drift measurements, a compiled C++ edge engine) as done, and update the Project status table in [README.md](README.md) when a capability changes state.
 - **Data and licences.** Never commit IO-VNBD, STRIDE or other raw data, or secrets such as keystores and `.env` files. Keep the OpenStreetMap attribution visible in the app, and update [`docs/third-party-notices.md`](docs/third-party-notices.md) when you add a dataset or dependency.
 - **Location privacy.** Trip logs and screenshots contain location data. Do not commit them unless they have been reviewed and are free of personal or sensitive places.
 

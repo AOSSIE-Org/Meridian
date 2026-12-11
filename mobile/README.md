@@ -28,9 +28,8 @@ flutter run
 ```
 
 The first run requires location permission. Current, valid Android fixes up to
-100 m accuracy are accepted for navigation and update the position and speed
-anchor; fixes worse than 25 m are flagged as degraded, and mount-yaw
-calibration uses only fixes of 20 m or better. A repeated stationary timestamp is
+100 m accuracy are accepted for navigation; fixes worse than 25 m are flagged
+as degraded, and mount-yaw calibration uses only fixes of 20 m or better. A repeated stationary timestamp is
 treated as a healthy stream heartbeat when the position remains plausible.
 The map persistently caches tiles that have already been viewed, allowing those
 areas to remain visible when the network is unavailable. While valid GNSS is

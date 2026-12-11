@@ -65,36 +65,15 @@ non-navigation-motion claim is made.
 
 ## What to inspect before accepting a field run
 
-- Outside GNSS-aided mode, prediction confidence should fall to zero for
-  shock/mount-motion cooldown, stale IMU, a missing gravity reference or
-  degraded mount, and (while GNSS aiding is enabled) unarmed vehicle motion.
-  In GNSS-aided mode with a fresh fix, confidence follows the fix accuracy
-  instead.
-- A mocked GNSS fix must be rejected. A fix worse than 100 m must not be
-  accepted. A real fix with accuracy worse than 25 m but no worse than 100 m
-  counts as degraded. If it passes the freshness, plausibility and recovery
-  gates and is the newest accepted epoch, it shows as degraded and updates the
-  aiding pose, the speed anchor only when it reports a valid measured speed
-  (speed accuracy of 5 m/s or better when reported), and the heading only when
-  its course is usable. It must not recalibrate the mount (only fixes of 20 m
-  or better do). A late fix up to 8 s older than the last accepted epoch can
-  still count as a heartbeat; it does not move the pose, speed or heading. It
-  sets the status text to "validating" until the next fix (accepted or
-  rejected) replaces it, and marks GNSS as degraded until the next newest
-  accepted fix.
-- The mode should become `dead_reckoning` without delay on disable. On enable
-  it should stay in `dead_reckoning` until a fix collected after re-enabling
-  is accepted, then blend through `reacquiring`; the measured latency in the
-  JSON report includes that wait.
-- The mobile app applies a local road constraint to DR predictions only when
-  its distance and ambiguity gates pass and, at 1.5 m/s or faster, its heading
-  gate; below 1.5 m/s the heading is not checked. Known limitation: when the
-  previously matched road is kept even though a different road is up to 4 m
-  closer, the ambiguity gate is not applied against that closer road, so the
-  point can be constrained to the kept road (see [the map-matching
-  policy](../safety/map-matching.md#mobile-runtime-policy)). A point that
-  fails the gates gets no new correction, but dead reckoning continues from
-  the last (possibly constrained) position, so the line is not an independent
-  raw-DR trajectory. The trip log does not yet record which points were
-  constrained, so per-point constraint status is unavailable; do not describe
-  the whole line as road-snapped.
+- Prediction confidence and its reason should make clear when the speed model
+  is not trusted (for example during shocks, stale sensor data or an
+  uncalibrated mount) instead of showing a confident speed.
+- Mocked GNSS fixes must never appear as accepted. Poor-accuracy fixes should
+  be flagged as degraded in the log. The exact acceptance rules are in
+  `mobile/lib/services/live_idr_engine.dart`.
+- Disabling GNSS should switch the mode to `dead_reckoning`; re-enabling should
+  return through `reacquiring` once a new fix is accepted. Use the switch
+  latency reported in the JSON output.
+- The trip log does not record which points were road-constrained, so do not
+  describe the map line as road-snapped. The matcher's gates and its known
+  limitation are in [the map-matching policy](../safety/map-matching.md).

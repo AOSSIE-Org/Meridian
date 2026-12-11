@@ -40,7 +40,8 @@ hold:
 
 1. The segment is within **18 m** of the prediction.
 2. No different road that also passes rules 1 and 3 lies within **8 m** of the
-   chosen segment's distance.
+   chosen segment's distance (except in the retained-road case described under
+   the known limitation below).
 3. At speeds of **1.5 m/s** or greater, the undirected road bearing is within
    **50 degrees** of the predicted heading.
 

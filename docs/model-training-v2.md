@@ -91,9 +91,7 @@ Stage 5 reads Driver A S1 from `ml/data/raw/iovnbd_multidrive/` by default, so
 point it at the official layout instead. From the repository root:
 
 ```bash
-python ml/scripts/stage5_train_robust_velocity.py --epochs 20 \
-  --iovnbd-driver-a-s1-phone "ml/data/raw/iovnbd_official/Synchronised V abd S datasets/Categorised IOVNB Dataset/S (Driver A)/S1/S-S1.csv" \
-  --iovnbd-driver-a-s1-vehicle "ml/data/raw/iovnbd_official/Synchronised V abd S datasets/Categorised IOVNB Dataset/S (Driver A)/S1/V-S1.csv"
+python ml/scripts/stage5_train_robust_velocity.py --epochs 20 --iovnbd-driver-a-s1-phone "ml/data/raw/iovnbd_official/Synchronised V abd S datasets/Categorised IOVNB Dataset/S (Driver A)/S1/S-S1.csv" --iovnbd-driver-a-s1-vehicle "ml/data/raw/iovnbd_official/Synchronised V abd S datasets/Categorised IOVNB Dataset/S (Driver A)/S1/V-S1.csv"
 python ml/scripts/stage10_export.py --artifact-dir ml/artifacts/velocity_cnn_robust --training-metrics ml/reports/stage5_robust/metrics.json
 ```
 
