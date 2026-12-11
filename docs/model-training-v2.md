@@ -78,11 +78,22 @@ establish the 10% drift gate, which is measured by the Stage 12 replay.
 
 Set up the Python environment from [CONTRIBUTING.md](../CONTRIBUTING.md)
 (`ml` and `edge/python` installed) and add the training packages from
-[`ml/README.md`](../ml/README.md). Install the documented IO-VNBD and STRIDE
-data locally, then run from the repository root:
+[`ml/README.md`](../ml/README.md). Then place the raw data (never committed)
+where Stage 5 expects it, relative to the repository root:
+
+| Data | Source | Location |
+| --- | --- | --- |
+| IO-VNBD Driver A S1, S3a, S3b, S3c | [IO-VNBD](https://github.com/onyekpeu/IO-VNBD), `Synchronised V abd S datasets/Categorised IOVNB Dataset/S (Driver A)/<session>/` (`S-<session>.csv`, `V-<session>.csv`) | Same layout under `ml/data/raw/iovnbd_official/`; `python ml/scripts/fetch_iovnbd_subset.py --recording driver-a-s3c` places S3c there |
+| IO-VNBD Driver B (audited, then rejected) | Same repository, `M (Driver B)/` | `ml/data/raw/iovnbd_m/S-M.csv` and `V-M.csv`; `python ml/scripts/fetch_iovnbd_subset.py` downloads them |
+| STRIDE | [figshare v4](https://doi.org/10.6084/m9.figshare.25460755.v4) (CC BY 4.0) | Extract so that `ml/data/raw/stride/extracted/Road Data/Driving Behaviour/` exists |
+
+Stage 5 reads Driver A S1 from `ml/data/raw/iovnbd_multidrive/` by default, so
+point it at the official layout instead. From the repository root:
 
 ```bash
-python ml/scripts/stage5_train_robust_velocity.py --epochs 20
+python ml/scripts/stage5_train_robust_velocity.py --epochs 20 \
+  --iovnbd-driver-a-s1-phone "ml/data/raw/iovnbd_official/Synchronised V abd S datasets/Categorised IOVNB Dataset/S (Driver A)/S1/S-S1.csv" \
+  --iovnbd-driver-a-s1-vehicle "ml/data/raw/iovnbd_official/Synchronised V abd S datasets/Categorised IOVNB Dataset/S (Driver A)/S1/V-S1.csv"
 python ml/scripts/stage10_export.py --artifact-dir ml/artifacts/velocity_cnn_robust --training-metrics ml/reports/stage5_robust/metrics.json
 ```
 

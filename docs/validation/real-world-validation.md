@@ -78,9 +78,10 @@ non-navigation-motion claim is made.
   (speed accuracy of 5 m/s or better when reported), and the heading only when
   its course is usable. It must not recalibrate the mount (only fixes of 20 m
   or better do). A late fix up to 8 s older than the last accepted epoch can
-  still count as a heartbeat; it does not move the pose, speed or heading, but
-  it resets the status to "validating" and marks GNSS as degraded until the
-  next newest fix.
+  still count as a heartbeat; it does not move the pose, speed or heading. It
+  sets the status text to "validating" until the next fix (accepted or
+  rejected) replaces it, and marks GNSS as degraded until the next newest
+  accepted fix.
 - The mode should become `dead_reckoning` without delay on disable. On enable
   it should stay in `dead_reckoning` until a fix collected after re-enabling
   is accepted, then blend through `reacquiring`; the measured latency in the

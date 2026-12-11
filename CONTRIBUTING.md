@@ -46,7 +46,7 @@ AI-assisted contributions are accepted under the [AOSSIE AI usage policy](https:
 
 | Area | Requirement |
 | --- | --- |
-| Python ML pipeline and edge reference | Python 3.11 or later (CI uses 3.13) |
+| Python ML pipeline and edge reference | Python 3.11–3.14 (CI uses 3.13); see the PyTorch note below |
 | Mobile app | Flutter 3.47.2 (the version CI uses), Android SDK, an Android device or emulator |
 | Git | A fork of this repository |
 
@@ -58,6 +58,8 @@ git clone https://github.com/<your-username>/Meridian.git
 cd Meridian
 git remote add upstream https://github.com/AOSSIE-Org/Meridian.git
 ```
+
+The pinned PyTorch (2.9.1, needed only by `ml/tests/test_velocity_model.py` and training) has wheels for Python 3.10–3.14 on Linux (x86_64, aarch64), Windows x64 and Apple Silicon macOS; there are none for Intel Macs or Python 3.15+. On those, run the Python checks in a Linux container or VM; contract validation, the edge tests and the other ML tests do not need PyTorch.
 
 Python (from the repository root; this mirrors CI):
 
@@ -86,6 +88,7 @@ Flutter:
 ```bash
 cd mobile
 flutter pub get
+cd ..
 ```
 
 Training and export stages need the extra packages in `ml/requirements.txt` and, for TFLite export, TensorFlow; see [`ml/README.md`](ml/README.md). Raw datasets are downloaded locally and are never committed.

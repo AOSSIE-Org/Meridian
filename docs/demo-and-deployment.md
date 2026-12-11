@@ -25,6 +25,8 @@ flutter pub get
 flutter analyze
 flutter test
 flutter build apk --release
+# install on a USB-connected device (adb is in the Android SDK platform-tools)
+adb install -r build/app/outputs/flutter-apk/app-release.apk
 ```
 
 The Android manifest declares `HIGH_SAMPLING_RATE_SENSORS` so Android 12 and later do not apply the default sensor-rate throttle. The release APK is non-debuggable. Public distribution needs a project-owned release signing key rather than a local development key.
@@ -34,9 +36,10 @@ The Android manifest declares `HIGH_SAMPLING_RATE_SENSORS` so Android 12 and lat
 1. Open MERIDIAN and allow GNSS acquisition. The navigation screen shows accuracy, speed, heading, and the position marker.
 2. Open Developer Mode to see the live accelerometer, gyroscope, GNSS, confidence, and calibration indicators.
 3. With a secure fixed mount and good GNSS, let the app reach an aided state.
-4. Use the Developer Mode GNSS-outage control to switch to dead reckoning. The physical GNSS reference stays comparison-only and does not feed the displayed prediction while aiding is disabled.
-5. Re-enable aiding to see the 500 ms recovery blend after a fresh fix is accepted.
-6. Start and stop a trip recording to produce a field-validation log.
+4. Start a trip recording in Developer Mode. The recorder only captures samples and events while it is running, so start it before the outage.
+5. Use the Developer Mode GNSS-outage control to switch to dead reckoning. The physical GNSS reference stays comparison-only and does not feed the displayed prediction while aiding is disabled.
+6. Re-enable aiding to see the 500 ms recovery blend after a fresh fix is accepted.
+7. Stop the recording after recovery to save the field-validation log.
 
 Do not interact with the app while driving. A second person should operate the test controls, or the demonstration should be done while stationary or with the outage simulator.
 

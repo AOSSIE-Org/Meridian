@@ -4,7 +4,7 @@
 
 ## Environment
 
-From the repository root, use Python 3.11 or later (CI uses 3.13). Set up the
+From the repository root, use Python 3.11–3.14 (CI uses 3.13; see the PyTorch platform note in [CONTRIBUTING.md](../CONTRIBUTING.md)). Set up the
 environment from [CONTRIBUTING.md](../CONTRIBUTING.md), then add the training
 and export packages:
 
