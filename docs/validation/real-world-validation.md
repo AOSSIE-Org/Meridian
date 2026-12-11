@@ -68,11 +68,6 @@ non-navigation-motion claim is made.
 - Prediction confidence and its reason should make clear when the speed model
   is not trusted (for example during shocks, stale sensor data or an
   uncalibrated mount) instead of showing a confident speed.
-- Judge GNSS fix quality from the logged `gnss.accuracy_m`, not the
-  `gnss.degraded` flag, which does not track accuracy during a simulated
-  blackout. The trip log does not record whether a fix was mocked or accepted;
-  the acceptance rules, including rejection of mocked fixes, are in
-  `mobile/lib/services/live_idr_engine.dart`.
 - Disabling GNSS should switch the mode to `dead_reckoning`; re-enabling should
   return through `reacquiring` once a new fix is accepted. Use the switch
   latency reported in the JSON output.
